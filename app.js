@@ -33,11 +33,11 @@ let plan={},persist=true
 try{plan=JSON.parse(localStorage.getItem('apfv1')||'{}')}catch{persist=false}
 var bookCount=()=>0;function save(){try{localStorage.setItem('apfv1',JSON.stringify(plan))}catch{persist=false}$('count').textContent=(Object.keys(plan).length+bookCount())||''}save()
 function choose(){modal('Pick a focus for this week','<p>Choose a starting point. You can combine paths or remove them later.</p>'+paths.map((p,i)=>button(p[0]+(plan[i]?' ✓':''),'path('+i+')')).join(''))}
-function path(i){let [name,,intro,steps,ids,t]=paths[i];modal(name,'<p>'+intro+'</p>'+(i===4?'<a href="tel:8774243838">Call VA housing help</a>':'')+'<ol>'+steps.map(s=>'<li>'+s+'</li>').join('')+'</ol>'+button(plan[i]?'View my plan':'Add to my plan','add('+i+')','solid')+(t===null?'':button(tools[t][0],'tool('+t+')'))+refs(ids)+button('Find related resources','related('+i+')')+button('Other paths','choose()'))}
-function add(i){plan[i]??=[false,false,false];save();showPlan()}
-function change(i,j,v){plan[i][j]=v;save();statusPlan()}
+function path(i){if(i>=startLesson)return study(i-startLesson);let [name,,intro,steps,ids,t]=paths[i];modal(name,'<p>'+intro+'</p>'+(i===4?'<a href="tel:8774243838">Call VA housing help</a>':'')+'<ol>'+steps.map(s=>'<li>'+s+'</li>').join('')+'</ol>'+button(plan[i]?'View my plan':'Add to my plan','add('+i+')','solid')+(t===null?'':button(tools[t][0],'tool('+t+')'))+refs(ids)+button('Find related resources','related('+i+')')+button('Other paths','choose()'))}
+function add(i){plan[i]??=[false,false,false];save();renderAcademy();showPlan()}
+function change(i,j,v){plan[i][j]=v;save();statusPlan();renderAcademy()}
 function statusPlan(){let a=Object.values(plan).flat(),n=a.filter(Boolean).length;$('progress').value=n;$('status').textContent=n+' of '+a.length+' steps done'+(n===a.length?' · You did it. What will you carry forward?':'')}
-function removePath(i){delete plan[i];save();showPlan()}
+function removePath(i){delete plan[i];save();renderAcademy();showPlan()}
 function showPlan(){let a=Object.keys(plan);modal('My plan','<small>'+(persist?'Saved in this browser only. Anyone using this profile can see saved items. Remove them individually to clear them.':'Storage unavailable. Progress lasts until you leave.')+'</small>'+bookList()+(a.length?'<p id=status aria-live=polite></p><progress id=progress aria-label="Steps completed" max="'+3*a.length+'"></progress>':'<p>Start with one goal and three small actions.</p>')+a.map(i=>'<h3>'+paths[i][0]+'</h3>'+paths[i][3].map((s,j)=>'<label><input type=checkbox '+(plan[i][j]?'checked':'')+' onchange="change('+i+','+j+',this.checked)">'+s+'</label>').join('')+button('Open guide','path('+i+')')+button('Remove path','removePath('+i+')','link')).join('')+button('Choose a path','choose()','solid')+(a.length||saved.length?button('Download checklist','downloadPlan()'):''));if(a.length)statusPlan()}
 function downloadPlan(){let el=document.createElement('a');el.href=URL.createObjectURL(new Blob([exportBooks()+Object.keys(plan).map(i=>paths[i][0]+'\n'+paths[i][3].map((s,j)=>(plan[i][j]?'[x] ':'[ ] ')+s).join('\n')).join('\n\n')],{type:'text/plain'}));el.download='My-plan.txt';el.click();setTimeout(()=>URL.revokeObjectURL(el.href),3000)}
 const fields=[
@@ -49,11 +49,6 @@ function tool(i){modal(tools[i][0],'<p>'+['Use only facts you can support. Leave
 box.onclose=()=>{$('body').innerHTML=''}
 function draft(i){let v=fields[i].map(([,h],j)=>$('f'+j).value.trim()||h),[a,b,c,d]=v;let money=v.slice(1).reduce((s,n)=>s-Number(n),Number(a));$('result').textContent=[a+' '+b+', '+c+'.','When '+a+', I felt '+b+'. Could we '+c+'? I’d like to hear how it felt for you, too.',v.some(x=>+x<0)?'Enter positive amounts.':Math.abs(money).toLocaleString('en-US',{style:'currency',currency:'USD'})+(money<0?' short this month':' remaining this month'),'On '+c+', after '+a+', I’ll '+b+'. On a busy day, I’ll '+d+'.'][i];box.querySelector('.solid').textContent='Copy result'}
 async function copyResult(b){try{await navigator.clipboard.writeText($('result').textContent);b.textContent='Copied'}catch{b.textContent='Select the preview and copy manually'}}
-$('profiles').innerHTML=[
-['U.S. ARMY','Melissa Stockwell','After losing a leg in Iraq, Stockwell took up competitive swimming and reached the Beijing Paralympics.','Ask a local coach how they would adapt one activity you miss.','Read her Team USA profile','www.teamusa.com/profiles/melissa-stockwell-800533'],
-['MARINE FAMILY','Rosemarie & Mike','When their child was hurt, memories of Vietnam resurfaced for Mike. Rosemarie tells how counseling helped them learn to talk about it.','Ask someone close to you what they wish you understood. Give them the floor.','Watch Rosemarie’s story',links[4][1]],
-['U.S. MARINE CORPS','Jake Wood & William McNulty','After the Haiti earthquake, two Marines brought veterans, medical staff and first responders together. That first team became Team Rubicon.','Ask a local volunteer coordinator which skill their team is missing.','Read the founding story','teamrubiconusa.org/news-and-stories/the-story-of-go-day/']
-].map(([tag,name,story,step,n,url])=>'<article><div class=kicker>'+tag+'</div><h3>'+name+'</h3><p>'+story+'</p><p><strong>Try this</strong> · '+step+'</p>'+ext([n,url])+'</article>').join('')
 const feeds=[
 ['YouTube','Make the Connection','Veterans on asking for help.','www.youtube.com/watch?v=888BZoQY_lo'],
 ['Instagram','Team Rubicon','A look inside disaster response.','www.instagram.com/teamrubicon/'],
